@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Библиотека знаний</title>
+    <link rel="stylesheet" href="assets/css/style.css">
+    <link rel="shortcut icon" href="assets/images/header/bib_logo.svg" type="image/x-icon">
+
+</head>
+
+<body>
+    <div class="wrapper">
+        <header>
+            <div class="container" id="banner">
+                <img src="assets/images/header/bib_logo.svg" alt="logo" class="logo">
+                <div class="header_nav-btn">
+                    <nav class="header_nav">
+                        <a href="index.html#banner" class="h_nav_link">Главная</a>
+                        <a href="index.html#about" class="h_nav_link">О нас</a>
+                        <a href="catalog.html" class="h_nav_link">Все книги</a>
+                    </nav>
+                    <a href="auto.html" class="btn">Выйти</a>
+                </div>
+            </div>
+        </header>
+        <main>
+            <div class="add_chapter my100">
+                <div class="container">
+                    <!-- Левая панель: миниатюры секций -->
+                    <div class="transfer">
+
+                        <!-- Секции будут добавляться сюда динамически -->
+                    </div>
+
+                    <!-- Правая панель: редактор контента -->
+                    <div class="sections">
+                        <form class="form_sections">
+                            <input type="text" placeholder="Наименование главы" class="input_background_sec"
+                                maxlength="30">
+                            <input type="text" placeholder="Описание главы" class="input_background_sec" maxlength="50">
+                            <input type="number" placeholder="Номер главы" class="input_background_sec" min="1"
+                                max="100">
+
+                            <!-- Кнопка добавления новой секции -->
+                            <img src="assets/images/addChapter/plus.png" alt="add" class="add_sec" id="addSectionBtn">
+
+                            <!-- Шаблон для JS: скрытый, используется для клонирования -->
+                            <div class="section-template" style="display: none;">
+                                <div class="section">
+                                    <div class="section_btns">
+                                        <img src="assets/images/addChapter/bin.png" alt="del" class="delete-section">
+                                        <div class="section_subbtns">
+                                            <p class="section_subbtn">Текст</p>
+                                            <p class="section_subbtn">Видео</p>
+                                            <p class="section_subbtn">Картинка</p>
+                                        </div>
+                                    </div>
+                                    <div class="section_content"></div>
+                                </div>
+                            </div>
+
+                            <!-- Секции будут добавляться сюда -->
+                            <button type="submit" class="add_chapter_btn">Редактировать</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <script>document.addEventListener('DOMContentLoaded', () => {
+                    const transfer = document.querySelector('.transfer');
+                    const formSections = document.querySelector('.form_sections');
+                    const addSectionBtn = document.getElementById('addSectionBtn');
+                    const sectionTemplate = document.querySelector('.section-template');
+
+                    let sectionCounter = 0;
+
+                    // Соответствие типа и иконки
+                    const typeIcons = {
+                        'Текст': 'assets/images/addChapter/text.svg',
+                        'Видео': 'assets/images/addChapter/cam-recorder.png',
+                        'Картинка': 'assets/images/addChapter/camera.png'
+                    };
+
+                    // Функция: создать новую секцию
+                    function createSection(type = 'Текст') {
+                        sectionCounter++;
+                        const sectionId = `section-${sectionCounter}`;
+
+                        // Клонируем шаблон
+                        const sectionClone = sectionTemplate.querySelector('.section').cloneNode(true);
+                        const section = sectionClone;
+                        section.dataset.id = sectionId;
+
+                        // Устанавливаем активный тип
+                        section.querySelectorAll('.section_subbtn').forEach(btn => {
+                            btn.classList.toggle('section_subbtn_active', btn.textContent === type);
+                        });
+
+                        // Добавляем контент
+                        const contentArea = section.querySelector('.section_content');
+                        updateSectionContent(contentArea, type);
+
+                        // Удаление секции
+                        section.querySelector('.delete-section').addEventListener('click', () => {
+                            section.remove();
+                            const transferCard = document.querySelector(`.transfer_card[data-id="${sectionId}"]`);
+                            if (transferCard) transferCard.remove();
+                            updateTransferOrder();
+                        });
+
+                        // Переключение типа в секции
+                        section.querySelectorAll('.section_subbtn').forEach(btn => {
+                            btn.addEventListener('click', function () {
+                                section.querySelectorAll('.section_subbtn').forEach(b => b.classList.remove('section_subbtn_active'));
+                                this.classList.add('section_subbtn_active');
+                                const newType = this.textContent;
+                                updateSectionContent(contentArea, newType);
+
+                                // Обновляем иконку и текст в transfer
+                                const transferCard = document.querySelector(`.transfer_card[data-id="${sectionId}"]`);
+                                if (transferCard) {
+                                    const iconImg = transferCard.querySelector('.transfer_box img');
+                                    iconImg.src = typeIcons[newType];
+                                    iconImg.alt = newType;
+                                }
+                            });
+                        });
+
+                        // Добавляем секцию в форму
+                        formSections.insertBefore(section, formSections.querySelector('.add_chapter_btn'));
+
+                        // Создаём карточку в transfer
+                        const transferCard = document.createElement('div');
+                        transferCard.classList.add('transfer_card');
+                        transferCard.dataset.id = sectionId;
+
+                        const transferBox = document.createElement('div');
+                        transferBox.classList.add('transfer_box');
+
+                        const icon = document.createElement('img');
+                        icon.src = typeIcons[type];
+                        icon.alt = type;
+
+                        const title = document.createElement('p');
+                        title.classList.add('transfer_title');
+                        title.textContent = `Секция ${sectionCounter}`;
+
+                        transferBox.append(icon, title);
+                        transferCard.append(transferBox);
+
+                        // Кнопки перемещения
+                        const btnsDiv = document.createElement('div');
+                        btnsDiv.classList.add('transfer_btns');
+
+                        const upBtn = document.createElement('img');
+                        upBtn.src = 'assets/images/addChapter/arr_up.svg';
+                        upBtn.alt = 'arrow_up';
+                        upBtn.classList.add('move-up');
+                        upBtn.style.cursor = 'pointer';
+
+                        const downBtn = document.createElement('img');
+                        downBtn.src = 'assets/images/addChapter/arr_d.svg';
+                        downBtn.alt = 'arrow_down';
+                        downBtn.classList.add('move-down');
+                        downBtn.style.cursor = 'pointer';
+
+                        btnsDiv.append(upBtn, downBtn);
+                        transferCard.append(btnsDiv);
+
+                        transfer.appendChild(transferCard);
+
+                        // После добавления — обновляем порядок
+                        updateTransferOrder();
+
+                        return section;
+                    }
+
+                    // Обновление контента секции
+                    function updateSectionContent(contentArea, type) {
+                        contentArea.innerHTML = '';
+                        if (type === 'Текст') {
+                            const textarea = document.createElement('textarea');
+                            textarea.rows = 10;
+                            textarea.placeholder = 'Ваш контент';
+                            textarea.classList.add('input_background_sec');
+                            contentArea.appendChild(textarea);
+                        } else if (type === 'Видео' || type === 'Картинка') {
+                            const input = document.createElement('input');
+                            input.type = 'file';
+                            input.name = type === 'Видео' ? 'video' : 'image';
+                            contentArea.appendChild(input);
+                        }
+                    }
+
+                    // Синхронизация порядка между transfer и секциями
+                    function updateTransferOrder() {
+                        const transferCards = Array.from(transfer.children);
+
+                        // Обновляем нумерацию в transfer
+                        transferCards.forEach((card, index) => {
+                            const title = card.querySelector('.transfer_title');
+                            title.textContent = `Секция ${index + 1}`;
+                        });
+
+                        // Синхронизируем порядок секций справа
+                        transferCards.forEach((card, index) => {
+                            const sectionId = card.dataset.id;
+                            const section = document.querySelector(`.section[data-id="${sectionId}"]`);
+                            if (section) {
+                                formSections.insertBefore(section, formSections.querySelector('.add_chapter_btn'));
+                            }
+                        });
+                    }
+
+                    // Делегирование: обработка кликов по стрелкам
+                    transfer.addEventListener('click', (e) => {
+                        const upBtn = e.target.closest('.move-up');
+                        const downBtn = e.target.closest('.move-down');
+                        const card = e.target.closest('.transfer_card');
+
+                        if (!card) return;
+
+                        const siblings = Array.from(transfer.children);
+                        const index = siblings.indexOf(card);
+
+                        if (upBtn && index > 0) {
+                            transfer.insertBefore(card, siblings[index - 1]);
+                            updateTransferOrder();
+                        }
+
+                        if (downBtn && index < siblings.length - 1) {
+                            transfer.insertBefore(card, siblings[index + 2] || null);
+                            updateTransferOrder();
+                        }
+                    });
+
+                    // Кнопка "Добавить секцию"
+                    addSectionBtn.addEventListener('click', () => {
+                        const activeTypeBtn = document.querySelector('.section-template .section_subbtn_active');
+                        const type = activeTypeBtn ? activeTypeBtn.textContent : 'Текст';
+                        createSection(type);
+                    });
+
+                    // Инициализация: можно раскомментировать, чтобы добавить первую секцию автоматически
+                    // createSection('Текст');
+                });</script>
+        </main>
+        <footer>
+            <hr>
+            <div class="container">
+                <img src="assets/images/header/bib_logo.svg" alt="logo" class="logo">
+                <nav class="footer_nav">
+                    <a href="index.html#banner" class="f_nav_link">Главная</a>
+                    <a href="index.html#about" class="f_nav_link">О нас</a>
+                    <a href="catalog.html" class="f_nav_link">Все книги</a>
+                </nav>
+            </div>
+        </footer>
+    </div>
+</body>
+
+</html>
